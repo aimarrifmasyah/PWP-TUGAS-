@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Detail Pesanan - MountGear</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <style>
+        .status-step { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+        .status-dot { width:18px; height:18px; border-radius:50%; display:inline-block; }
+        .status-line { height:2px; background:#e9ecef; flex-grow:1; }
+        .status-label { font-weight:600; }
+        .card-order { border-radius:12px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-success mb-4">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{{ url_for('index') }}">MountGear</a>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="card card-order p-4 shadow-sm">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h4 class="m-0">Detail Pesanan</h4>
+                            <div class="text-muted small" id="order-idline"></div>
+                        </div>
+                        <div id="order-status-badge"></div>
+                    </div>
+
+                    <div id="order-body">
+                        <p class="text-muted">Memuat data pesanan...</p>
+                    </div>
+
+                    <div class="mt-4 d-flex justify-content-between align-items-center">
+                        <a href="{{ url_for('profile') }}#orders" class="btn btn-outline-secondary">Kembali ke Riwayat Pesanan</a>
+                        <div id="admin-controls"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<div id="mg-globals" data-order-id='{{ order_id }}' data-current-user='{{ (current_user is not none) | tojson }}' data-current-user-email='{{ current_user.email | tojson if current_user else "null" }}' style="display:none"></div>
+<script>
+    (function(){
+        const g = document.getElementById('mg-globals');
+        window.ORDER_ID = (g && g.dataset.orderId) ? g.dataset.orderId : null;
+        window.CURRENT_USER = !!(g && g.dataset.currentUser === 'true');
+        window.CURRENT_USER_EMAIL = (g && g.dataset.currentUserEmail && g.dataset.currentUserEmail !== 'null') ? g.dataset.currentUserEmail : null;
+    })();
+</script>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const orderId = window.ORDER_ID;
+        const allOrders = JSON.parse(localStorage.getItem('orders') || '[]');
+        const order = allOrders.find(o => o.id === orderId);
+        const orderBody = document.getElementById('order-body');
+        const idLine = document.getElementById('order-idline');
+        const statusBadge = document.getElementById('order-status-badge');
+        const adminControls = document.getElementById('admin-controls');
+        const userEmail = window.CURRENT_USER_EMAIL || null;
+
+        if (!order) {
+            orderBody.innerHTML = '<p class="text-muted">Pesanan tidak ditemukan.</p>';
+            return;
+        }
+
+        // If order has user and current user is not owner and not admin, block
+        const isAdmin = (userEmail === 'admin@mountgear.test');
+        if (order.user && userEmail && order.user !== userEmail && !isAdmin) {
+            orderBody.innerHTML = '<p class="text-danger">Anda tidak berhak melihat detail pesanan ini.</p>';
+            return;
+        }
+
+        const d = new Date(order.date || Date.now());
+        idLine.innerText = `${order.id} • ${d.toLocaleString('id-ID')}`;
+
+        const status = order.status || 'dibayar';
+        const statusClass = status === 'dibayar' ? 'badge bg-success' : status === 'dikemas' ? 'badge bg-warning text-dark' : status === 'dikirim' ? 'badge bg-info text-dark' : status === 'selesai' ? 'badge bg-secondary' : 'badge bg-danger';
+        statusBadge.innerHTML = `<span class="${statusClass}">${status}</span>`;
+
+        // Shipping info (jika ada)
+        let html = '';
+        if (order.shipping) {
+            html += `
+                <div class="mb-3">
+                    <h6>Informasi Pengiriman</h6>
+                    <div class="small text-muted">Nama: ${order.shipping.name || '-'}</div>
+                    <div class="small text-muted">No WA: ${order.shipping.phone || '-'}</div>
+                    <div class="small text-muted">Alamat: ${order.shipping.address || '-'}</div>
+                    <div class="small text-muted">Metode Pembayaran: ${order.shipping.method || '-'}</div>
+                </div>
+                <hr>
+            `;
+        }
+
+        // Render items
+        html += '<div class="order-items">';
+        order.items.forEach(it => {
+            const priceInt = it.price_int || parseInt((it.price || it.priceText || '').replace(/[^0-9]/g, '')) || it.price || 0;
+            const qty = it.quantity || it.qty || 1;
+            const total = priceInt * qty;
+            const priceText = it.price || it.priceText || `Rp ${priceInt.toLocaleString('id-ID')}`;
+            html += `
+                <div class="d-flex align-items-center mb-3">
+                    <img src="${it.image || '/assets/tenda.png'}" alt="" style="width:72px; height:72px; object-fit:cover; border-radius:8px;" class="me-3">
+                    <div class="flex-grow-1">
+                        <div class="fw-bold">${it.name}</div>
+                        <div class="small text-muted">${qty} x ${priceText}</div>
+                    </div>
+                    <div class="fw-bold">Rp ${total.toLocaleString('id-ID')}</div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        // Timeline for status (menampilkan timestamp jika tersedia dari history)
+        const statuses = ['dibayar', 'dikemas', 'dikirim', 'selesai'];
+        html += '<hr>';
+        html += '<div class="mb-3">';
+        statuses.forEach((s, idx) => {
+            const done = statuses.indexOf(status) >= idx;
+            const histEntry = (order.history || []).find(h => h.status === s);
+            const dateText = histEntry ? new Date(histEntry.date).toLocaleString('id-ID') : '';
+            html += `
+                <div class="status-step">
+                    <div class="status-dot" style="background:${done ? (s === 'dibayar' ? '#198754' : s === 'dikemas' ? '#f59e0b' : s === 'dikirim' ? '#0ea5e9' : '#6b7280') : '#e9ecef'}"></div>
+                    <div>
+                        <div class="status-label">${s.toUpperCase()}</div>
+                        <div class="small text-muted">${dateText}</div>
+                    </div>
+                </div>
+            `;
+        });
+        html += '</div>';
+        html += `<div class="text-end fw-bold">Total: Rp ${order.total.toLocaleString('id-ID')}</div>`;
+
+        orderBody.innerHTML = html;
+
+        // Admin control: allow admin to pick any status (updates history)
+        if (isAdmin) {
+            const options = statuses.map(s => `<option value="${s}" ${s === status ? 'selected' : ''}>${s}</option>`).join('');
+            adminControls.innerHTML = `<div class="d-flex gap-2"><select id="status-select" class="form-select form-select-sm">${options}</select><button id="btn-update-status" class="btn btn-primary">Update Status</button></div>`;
+            document.getElementById('btn-update-status').addEventListener('click', () => {
+                const newStatus = document.getElementById('status-select').value;
+                if (newStatus === status) { alert('Status tidak berubah.'); return; }
+                const orders = JSON.parse(localStorage.getItem('orders') || '[]');
+                const i = orders.findIndex(o => o.id === order.id);
+                if (i !== -1) {
+                    if (!orders[i].history) orders[i].history = [];
+                    orders[i].history.push({ status: newStatus, date: new Date().toISOString() });
+                    orders[i].status = newStatus;
+                    localStorage.setItem('orders', JSON.stringify(orders));
+                    alert('Status pesanan diperbarui menjadi: ' + newStatus);
+                    location.reload();
+                }
+            });
+        } else {
+            adminControls.innerHTML = '';
+        }    });
+</script>
+</body>
+</html>

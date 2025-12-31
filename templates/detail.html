@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="product-page-title">Detail Produk - MountGear</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        /* CSS Tambahan untuk Halaman Detail Produk */
+        .product-image-thumbnail {
+            width: 80px;
+            height: 80px;
+            object-fit: cover;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: border-color 0.2s;
+        }
+        .product-image-thumbnail:hover, .product-image-thumbnail.active {
+            border-color: #2d4739;
+        }
+
+        /* Carousel untuk Gambar Produk */
+        #productCarousel .carousel-item img {
+            height: 450px; /* Tinggi gambar utama */
+            object-fit: contain;
+            background-color: white; /* Jika gambar transparan, latar belakang putih */
+            padding: 15px; /* Sedikit padding agar gambar tidak terlalu mepet */
+        }
+        #productCarousel .carousel-control-prev-icon,
+        #productCarousel .carousel-control-next-icon {
+            background-color: rgba(45, 71, 57, 0.6); /* Hijau MountGear transparan */
+            border-radius: 50%;
+            padding: 15px;
+        }
+        #productCarousel .carousel-indicators button {
+            background-color: #2d4739; /* Warna indikator aktif */
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        /* Styling Ulasan */
+        .review-item {
+            transition: background-color 0.2s ease-in-out;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 15px;
+            margin-bottom: 20px;
+        }
+        .review-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        .review-item:hover {
+            background-color: #f9f9f9;
+        }
+        .avatar {
+            width: 45px;
+            height: 45px;
+            background-color: #ccc;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+        .text-success-mount { color: #2d4739 !important; }
+        .btn-primary-mount { background-color: #2d4739; border-color: #2d4739; color: white; }
+        .btn-primary-mount:hover { background-color: #1e3127; border-color: #1e3127; color: white; }
+        .breadcrumb-mount a { text-decoration: none; color: #2d4739; }
+        .breadcrumb-mount a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark fixed-top" id="main-nav"> 
+            <div class="container-fluid"> 
+            <a class="navbar-brand d-flex align-items-center fw-bold" href="{{ url_for('index') }}#hero">
+                <i class="bi bi-tree me-2" style="font-size: 1.8rem;"></i>
+                <h1 class="h3 m-0 text-white">MountGear</h1> </a>
+                
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" style="background-color: #2F4F4F;" id="navbarNav">
+                    <ul class="navbar-nav mx-auto">
+                        <li class="nav-item"><a class="nav-link text-secondary fw-semibold" href="#highlight">Fitur Kami</a></li>
+                        <li class="nav-item"><a class="nav-link text-secondary fw-semibold" href="#produk">Produk</a></li>
+                        <li class="nav-item"><a class="nav-link text-secondary fw-semibold" href="#about">Tentang Kami</a></li>
+                        <li class="nav-item"><a class="nav-link text-secondary fw-semibold" href="#contact">Hubungi Kami</a></li>
+                    </ul>
+
+                    <ul class="navbar-nav d-flex flex-row align-items-center">
+                        <li class="nav-item ms-3"><a class="nav-link text-white fs-5" href="#" id="search-toggle" title="Cari"><i class="bi bi-search"></i></a></li>
+                        
+                        {% if current_user %}
+                        <li class="nav-item ms-3 dropdown" id="auth-nav-item">
+                            <a class="nav-link text-white dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="bi bi-person-circle"></i> {{ current_user.name }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                <li><a class="dropdown-item" href="{{ url_for('profile') }}">Profil</a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('logout') }}">Logout</a></li>
+                            </ul>
+                        </li>
+                        {% else %}
+                        <li class="nav-item ms-3" id="auth-nav-item">
+                            <a class="nav-link text-white fs-5" href="{{ url_for('login') }}" title="Login">
+                                <i class="bi bi-person-circle"></i>
+                            </a>
+                        </li>
+                        {% endif %}
+                        
+                        <li class="nav-item ms-3">
+                            <a class="nav-link text-white position-relative fs-5" href="#" id="cart-icon-link" title="Keranjang">
+                                <i class="bi bi-bag-fill"></i>
+                                <span id="cart-count" class="badge rounded-pill position-absolute hidden-badge">0</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </nav>
+
+        <div id="search-popup" class="search-popup p-3 rounded shadow">
+            <input type="text" class="form-control" id="search-input" placeholder="Cari produk...">
+            <div id="search-results" class="mt-2 small"></div>
+        </div>
+        
+        <div id="keranjang-dropdown" class="cart-dropdown p-4 rounded shadow-lg">
+            <h5 class="mb-3">Keranjang Belanja</h5>
+            <div class="cart-content">
+                <p class="text-muted">Keranjang Anda masih kosong.</p>
+                <a id="view-cart-button" href="/checkout" class="btn btn-sm btn-block btn-primary-mount mt-2">Lihat Keranjang</a>
+            </div>
+        </div>
+    </header>
+    <main class="container py-5 mt-5">
+        <nav aria-label="breadcrumb" class="mb-4 breadcrumb-mount">
+            <ol class="breadcrumb">
+                <li class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></li>
+                <li class="breadcrumb-item active" aria-current="page" id="breadcrumb-product-name">Produk</li>
+            </ol>
+        </nav>
+
+        <div class="row gx-5">
+            <div class="col-md-6 mb-4 mb-md-0">
+                <div id="productCarousel" class="carousel slide shadow-sm rounded-3 overflow-hidden" data-bs-ride="carousel">
+                    <div class="carousel-indicators">
+                        </div>
+                    <div class="carousel-inner" id="carousel-inner-images">
+                        </div>
+
+                    <button class="carousel-control-prev" type="button" data-bs-target="#productCarousel" data-bs-slide="prev">
+                        <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Previous</span>
+                    </button>
+                    <button class="carousel-control-next" type="button" data-bs-target="#productCarousel" data-bs-slide="next">
+                        <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                        <span class="visually-hidden">Next</span>
+                    </button>
+                </div>
+                <div class="d-flex justify-content-center mt-3 gap-2" id="product-thumbnails">
+                    </div>
+            </div>
+
+            <div class="col-md-6">
+                <h1 class="mb-2" id="detail-name">Nama Produk</h1>
+                <p class="lead fw-bold text-success-mount mb-3" id="detail-price">Rp 0</p>
+                
+                <div class="badge bg-success mb-3">Stok Tersedia</div>
+                
+                <div class="mb-4">
+                    <label for="quantity" class="form-label fw-semibold">Jumlah:</label>
+                    <input type="number" id="quantity" class="form-control w-25" value="1" min="1" max="100">
+                </div>
+
+                <h5 class="fw-bold mt-4">Deskripsi Produk</h5>
+                <p id="detail-description" class="text-muted"></p>
+
+                <div class="d-flex gap-3 mt-4">
+                    <button id="btn-beli-sekarang" class="btn btn-buy btn-primary-mount btn-lg flex-grow-1">
+                        <i class="bi bi-bag-check me-2"></i>Beli Sekarang
+                    </button>
+                    <button id="btn-add-cart-detail" class="btn btn-outline-secondary btn-lg" title="Tambah ke Keranjang">
+                        <i class="bi bi-cart-plus"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+            <div class="card p-4 mb-4 shadow-sm" id="reviews-card">
+                <h5 class="mb-3">Ulasan Pengguna</h5>
+                <div id="reviews-list"><p class="text-muted">Memuat ulasan...</p></div>
+            </div>
+
+            <div class="card p-4 mt-3 shadow-sm">
+                <h5 class="mb-3">Tulis Ulasan Anda</h5>
+                <form id="review-form">
+                    <div class="mb-3">
+                        <label for="reviewName" class="form-label">Nama Anda</label>
+                        <input type="text" class="form-control" id="reviewName" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="reviewRating" class="form-label">Rating</label>
+                        <select class="form-select w-auto" id="reviewRating">
+                            <option value="5">⭐⭐⭐⭐⭐ (Sangat Baik)</option>
+                            <option value="4">⭐⭐⭐⭐ (Baik)</option>
+                            <option value="3">⭐⭐⭐ (Cukup)</option>
+                            <option value="2">⭐⭐ (Kurang)</option>
+                            <option value="1">⭐ (Buruk)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="reviewText" class="form-label">Isi Ulasan</label>
+                        <textarea class="form-control" id="reviewText" rows="4" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary-mount">Kirim Ulasan</button>
+                </form>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal: Login Required -->
+    <div class="modal fade" id="loginRequiredModal" tabindex="-1" aria-labelledby="loginRequiredModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header header-auth-mount">
+                    <h5 class="modal-title" id="loginRequiredModalLabel"><i class="bi bi-exclamation-circle-fill me-2"></i> Harap Login</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="login-required-message">Anda perlu login terlebih dahulu untuk melanjutkan pembelian. Silakan login sekarang.</p>
+                    <div class="d-flex gap-2">
+                        <a href="#" id="loginNowBtn" class="btn btn-primary-mount flex-grow-1">Login Sekarang</a>
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p class="mb-0">&copy; 2025 MountGear. All rights reserved.</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <div id="mg-globals" data-current-user='{{ (current_user is not none) | tojson }}' data-current-user-email='{{ current_user.email | tojson if current_user else "null" }}' data-flash-messages='{{ get_flashed_messages(with_categories=true) | tojson }}' {% if product is defined %} data-server-product='{{ product|tojson }}' {% endif %} style="display:none"></div>
+    <script>
+        (function(){
+            const g = document.getElementById('mg-globals');
+            window.CURRENT_USER = !!(g && g.dataset.currentUser === 'true');
+            window.CURRENT_USER_EMAIL = (g && g.dataset.currentUserEmail && g.dataset.currentUserEmail !== 'null') ? g.dataset.currentUserEmail : null;
+            try { window.FLASH_MESSAGES = g && g.dataset.flashMessages ? JSON.parse(g.dataset.flashMessages) : []; } catch(e) { window.FLASH_MESSAGES = []; }
+            if (g && g.dataset.serverProduct) {
+                try { window.SERVER_PRODUCT = JSON.parse(g.dataset.serverProduct); } catch(e) { window.SERVER_PRODUCT = null; }
+            }
+        })();
+    </script>
+
+    <!-- Toast container for flash messages (appears on top-right) -->
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1080;">
+      <div id="flashToast" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+          <div class="toast-body">Pesan</div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+      </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+    <script>
+    // Jika route server mengoper `product`, pasang ke global agar script tetap bekerja
+
+
+document.addEventListener('DOMContentLoaded', () => {
+    const productData = window.PRODUCT_SERVER || window.SERVER_PRODUCT || JSON.parse(localStorage.getItem('selectedProduct'));
+    const carouselInner = document.getElementById('carousel-inner-images');
+    const carouselIndicators = document.querySelector('#productCarousel .carousel-indicators');
+    const productThumbnails = document.getElementById('product-thumbnails');
+    const quantityInput = document.getElementById('quantity');
+    const btnBeli = document.getElementById('btn-beli-sekarang');
+    const productPageTitle = document.getElementById('product-page-title');
+    const breadcrumbProductName = document.getElementById('breadcrumb-product-name');
+    let reviewsList = document.getElementById('reviews-list');
+    // Jika elemen reviews-list tidak ada, buat fallback agar skrip tidak error
+    if (!reviewsList) {
+        const reviewFormEl = document.getElementById('review-form');
+        const wrapper = document.createElement('div');
+        wrapper.className = 'card p-4 mb-4 shadow-sm';
+        wrapper.innerHTML = '<h5 class="mb-3">Ulasan Pengguna</h5><div id="reviews-list"><p class="text-muted">Memuat ulasan...</p></div>';
+        if (reviewFormEl && reviewFormEl.parentNode) {
+            reviewFormEl.parentNode.insertBefore(wrapper, reviewFormEl);
+        } else {
+            document.querySelector('main').appendChild(wrapper);
+        }
+        reviewsList = document.getElementById('reviews-list');
+    }
+
+    if (productData) {
+        // --- LOGIKA IDENTIFIKASI PRODUK ---
+        // Membuat ID unik berdasarkan nama produk (contoh: "Tenda Gunung" jadi "reviews_tenda-gunung")
+        const productId = productData.name.replace(/\s+/g, '-').toLowerCase();
+        const storageKey = `reviews_${productId}`;
+
+        // Update judul halaman dan breadcrumb
+        productPageTitle.innerText = `${productData.name} - MountGear`;
+        breadcrumbProductName.innerText = productData.name;
+
+        // Tampilkan data produk
+        document.getElementById('detail-name').innerText = productData.name;
+        document.getElementById('detail-price').innerText = productData.price;
+        document.getElementById('detail-description').innerText = productData.description;
+
+        // Memuat gambar produk ke Carousel dan Thumbnail
+        const images = productData.images || [productData.image];
+        carouselInner.innerHTML = '';
+        carouselIndicators.innerHTML = '';
+        productThumbnails.innerHTML = '';
+
+        images.forEach((imgSrc, index) => {
+            const carouselItem = document.createElement('div');
+            carouselItem.classList.add('carousel-item');
+            if (index === 0) carouselItem.classList.add('active');
+            carouselItem.innerHTML = `<img src="${imgSrc}" class="d-block w-100" alt="${productData.name}">`;
+            carouselInner.appendChild(carouselItem);
+
+            const indicatorButton = document.createElement('button');
+            indicatorButton.setAttribute('type', 'button');
+            indicatorButton.setAttribute('data-bs-target', '#productCarousel');
+            indicatorButton.setAttribute('data-bs-slide-to', index);
+            if (index === 0) indicatorButton.classList.add('active');
+            carouselIndicators.appendChild(indicatorButton);
+
+            const thumbnailImg = document.createElement('img');
+            thumbnailImg.src = imgSrc;
+            thumbnailImg.classList.add('img-fluid', 'rounded', 'product-image-thumbnail');
+            if (index === 0) thumbnailImg.classList.add('active');
+            thumbnailImg.addEventListener('click', () => {
+                const carousel = new bootstrap.Carousel(document.getElementById('productCarousel'));
+                carousel.to(index);
+            });
+            productThumbnails.appendChild(thumbnailImg);
+        });
+
+        // Sinkronisasi: ketika carousel berganti slide, scroll thumbnail yang aktif ke tampilan
+        const carouselEl = document.getElementById('productCarousel');
+        if (carouselEl) {
+            carouselEl.addEventListener('slid.bs.carousel', () => {
+                const activeIndex = Array.from(carouselInner.children).findIndex(c => c.classList.contains('active'));
+                const thumbs = productThumbnails.querySelectorAll('.product-image-thumbnail');
+                thumbs.forEach((t, i) => t.classList.toggle('active', i === activeIndex));
+                const activeThumb = thumbs[activeIndex];
+                if (activeThumb) {
+                    activeThumb.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                }
+            });
+
+            // Pastikan thumbnail aktif terlihat saat inisialisasi
+            const initActive = productThumbnails.querySelector('.product-image-thumbnail.active');
+            if (initActive) initActive.scrollIntoView({ behavior: 'auto', inline: 'center', block: 'nearest' });
+        }
+
+        // --- LOGIKA MENAMPILKAN ULASAN KHUSUS PRODUK INI ---
+        const loadReviews = () => {
+            reviewsList.innerHTML = '';
+            const savedReviews = JSON.parse(localStorage.getItem(storageKey)) || [];
+            
+            if (savedReviews.length === 0) {
+                reviewsList.innerHTML = '<p class="text-muted">Belum ada ulasan untuk produk ini.</p>';
+            } else {
+                savedReviews.forEach(review => {
+                    renderReview(review);
+                });
+            }
+        };
+
+        const renderReview = (review) => {
+            const newReviewElement = document.createElement('div');
+            newReviewElement.classList.add('review-item');
+            let starsHtml = '';
+            for (let i = 0; i < 5; i++) {
+                starsHtml += i < review.rating ? '<i class="bi bi-star-fill text-warning"></i>' : '<i class="bi bi-star text-muted"></i>';
+            }
+            newReviewElement.innerHTML = `
+                <div class="d-flex align-items-center mb-2">
+                    <div class="avatar me-3 bg-secondary text-white d-flex align-items-center justify-content-center rounded-circle" style="width:40px; height:40px;">
+                        ${review.name.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                        <h6 class="mb-0 fw-bold">${review.name}</h6>
+                        <div class="small">
+                            ${starsHtml}
+                            <span class="text-muted ms-2">${review.date}</span>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-muted">${review.text}</p>
+            `;
+            reviewsList.prepend(newReviewElement);
+        };
+
+        // Jalankan load ulasan saat halaman dibuka
+        loadReviews();
+
+        // --- LOGIKA FORM ULASAN ---
+        const reviewForm = document.getElementById('review-form');
+        reviewForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const newReview = {
+                name: document.getElementById('reviewName').value,
+                rating: parseInt(document.getElementById('reviewRating').value),
+                text: document.getElementById('reviewText').value,
+                date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
+            };
+
+            // Simpan ke localStorage berdasarkan kunci produk
+            const currentReviews = JSON.parse(localStorage.getItem(storageKey)) || [];
+            currentReviews.push(newReview);
+            localStorage.setItem(storageKey, JSON.stringify(currentReviews));
+
+            // Tampilkan ulasan baru
+            renderReview(newReview);
+            reviewForm.reset();
+            alert("Ulasan untuk " + productData.name + " berhasil dikirim!");
+        });
+
+        // Logika Beli
+        btnBeli.onclick = () => {
+            const qty = parseInt(quantityInput.value) || 1;
+            const priceInt = productData.price_int || parseInt(productData.price.replace(/[^0-9]/g, '')) || 0;
+            const orderData = {
+                name: productData.name,
+                price: productData.price,
+                price_int: priceInt,
+                priceText: productData.price,
+                image: images[0],
+                quantity: qty,
+                total: priceInt * qty
+            };
+
+            // Jika belum login, minta user login dulu melalui modal, simpan order sementara
+            if (!isUserLoggedIn()) {
+                if (typeof showLoginModal === 'function') {
+                    console.log('User not logged in - showing login modal for buyNow');
+                    showLoginModal({ action: 'buyNow', productName: productData.name, orderData: orderData });
+                } else {
+                    localStorage.setItem('pendingOrderItems', JSON.stringify([orderData]));
+                    window.location.href = '/login?next=/checkout';
+                }
+                return;
+            }
+
+            // Simpan sebagai array pendingOrderItems agar checkout mendukung multi-item
+            localStorage.setItem('pendingOrderItems', JSON.stringify([orderData]));
+            if (typeof window.showNotification === 'function') {
+                window.showNotification('Item siap untuk checkout — mengalihkan ke halaman pembayaran...', 'success');
+            } else {
+                console.log('Redirecting to checkout with pendingOrderItems', orderData);
+            }
+            // Slight delay to allow toast render before redirect
+            setTimeout(() => { window.location.href = '/checkout'; }, 250);
+        };
+
+        // Tombol Tambah ke Keranjang di halaman detail
+        const btnAddCart = document.getElementById('btn-add-cart-detail');
+        if (btnAddCart) {
+            btnAddCart.addEventListener('click', (e) => {
+                e.preventDefault();
+                if (!isUserLoggedIn()) {
+                    showLoginModal({ action: 'addToCart', productName: productData.name, next: window.location.pathname });
+                    return;
+                }
+
+                const priceInt = productData.price_int || parseInt(productData.price.replace(/[^0-9]/g, '')) || 0;
+
+                if (typeof window.addItemToCart === 'function') {
+                    window.addItemToCart(productData.name, priceInt, { image: images[0], priceText: productData.price });
+                    // ensure renderCart updates and open the cart dropdown by simulating click on cart icon
+                    if (typeof window.renderCart === 'function') window.renderCart();
+                    const cartIcon = document.getElementById('cart-icon-link');
+                    if (cartIcon) {
+                        // trigger the same toggle as clicking the icon so listeners run
+                        cartIcon.click();
+                    } else {
+                        const kd = document.getElementById('keranjang-dropdown');
+                        if (kd) kd.classList.add('active');
+                    }
+                } else {
+                    // Fallback if helper not available: manipulate localStorage directly
+                    const items = JSON.parse(localStorage.getItem('cartItems')) || [];
+                    const existing = items.find(i => i.name === productData.name);
+                    if (existing) existing.quantity += 1; else items.push({ name: productData.name, price: priceInt, quantity: 1, image: images[0], priceText: productData.price });
+                    localStorage.setItem('cartItems', JSON.stringify(items));
+                    // try renderCart if available
+                    if (typeof window.renderCart === 'function') window.renderCart();
+                    if (typeof window.showNotification === 'function') window.showNotification(`${productData.name} ditambahkan ke keranjang!`, 'success');
+                    const cartIcon = document.getElementById('cart-icon-link');
+                    if (cartIcon) cartIcon.click(); else {
+                        // buka dropdown keranjang
+                        const kd = document.getElementById('keranjang-dropdown');
+                        if (kd) kd.classList.add('active');
+                    }
+                }
+            });
+        }
+
+    } else {
+        alert("Produk tidak ditemukan.");
+        window.location.href = '{{ url_for("index") }}';
+    }
+});
+    </script>
+</body>
+</html>

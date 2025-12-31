@@ -1,0 +1,570 @@
+/* static/style.css - Versi Final dengan Fungsionalitas Search & Keranjang */
+
+/* --- VARIABEL WARNA (TETAP) --- */
+:root {
+    --green-dark: #2F4F4F; /* Hijau Gelap */
+    --green-light: #4CAF50; /* Hijau Terang (Aksen MountGear) */
+    --text-dark: #333333;
+    --background-light: #f4f7f6;
+    --background-white: #ffffff;
+    --shadow-subtle: rgba(0, 0, 0, 0.1); 
+    --shadow-medium: rgba(0, 0, 0, 0.2);
+    --navbar-height: 80px; 
+    --footer-height: 60px; 
+    --whatsapp-color: #25D366; 
+    --instagram-color: #E1306C; 
+}
+
+/* ----------------------------------------------------------------------
+    1. BASE & UTILITY 
+    ---------------------------------------------------------------------- */
+html {
+    scroll-behavior: smooth; /* <-- Ini yang membuat guliran halus */
+    scroll-padding-top: var(--navbar-height); /* <-- Ini mencegah navbar menutupi konten */
+}
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    margin: 0;
+    padding: 0;
+    background-color: var(--background-light); 
+    color: var(--text-dark); 
+    line-height: 1.6;
+    overflow-x: hidden;
+}
+h1, h2, h3 { color: var(--text-dark); font-weight: 700; }
+.text-success-mount { color: var(--green-light) !important; }
+
+/* ----------------------------------------------------------------------
+    2. KEY FIX: FULL SCREEN SECTION 🚀
+    ---------------------------------------------------------------------- */
+.full-screen-section {
+    min-height: 90vh; 
+    width: 100%; 
+    display: flex; 
+    align-items: center; 
+    justify-content: center; 
+    padding-bottom: 50px; 
+    scroll-margin-top: var(--navbar-height); 
+    margin-bottom: 50px; 
+}
+
+#hero {
+    min-height: 100vh;
+    background-image: url('../static/gunung2.jpg'); 
+    background-size: cover; 
+    background-position: center; 
+    background-color: rgba(0, 0, 0, 0.6) !important; 
+    background-blend-mode: multiply !important; 
+}
+
+/* ----------------------------------------------------------------------
+    3. SCROLL REVEAL ANIMATION CLASSES 🪄
+    ---------------------------------------------------------------------- */
+
+.hidden-element {
+    opacity: 0;
+    transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+}
+
+.hidden-element.visible {
+    opacity: 1;
+    transform: none; 
+}
+
+.fade-in-up {
+    transform: translateY(50px);
+}
+
+.fade-in-left {
+    transform: translateX(50px);
+}
+
+.fade-in-right {
+    transform: translateX(-50px);
+}
+
+/* ANIMASI HERO SECTION */
+#hero h1 {
+    opacity: 0;
+    transform: scale(0.9) translateY(20px);
+    animation: heroTitle 1s ease-out forwards;
+}
+
+@keyframes heroTitle {
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+#hero p.lead {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: heroText 1s ease-out forwards 0.5s; 
+}
+
+@keyframes heroText {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.hero-btn {
+    opacity: 0;
+    transform: translateY(20px);
+    animation: heroButton 1s ease-out forwards 1s; 
+}
+
+@keyframes heroButton {
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* ----------------------------------------------------------------------
+    5. NAVIGASI, FOOTER, CAROUSEL, MODAL & POP-UP Fungsional 
+    ---------------------------------------------------------------------- */
+
+footer {
+    padding: 20px; 
+    background-color: var(--green-dark) !important; 
+    color: #cccccc !important; 
+    font-size: 0.9em; 
+    text-align: center; 
+}
+
+.navbar { 
+    background-color: var(--green-dark) !important; 
+    z-index: 1050; 
+    height: var(--navbar-height); 
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.15); 
+    transition: background-color 0.3s, box-shadow 0.3s;
+}
+.navbar-nav .nav-item .nav-link {
+    color: white !important;
+    font-weight: 500; 
+    transition: color 0.2s ease;
+}
+.navbar-nav .nav-item .nav-link:hover {
+    color: var(--green-light) !important;
+}
+
+
+/* BADGE KERANJANG */
+#cart-count {
+    background-color: #dc3545; /* Merah untuk notifikasi */
+    color: white;
+    font-size: 0.75rem;
+    top: 0px; 
+    right: 0px; 
+    padding: 3px 6px;
+    border: 1px solid white;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+.hidden-badge {
+    opacity: 0 !important;
+    visibility: hidden !important;
+}
+
+/* POP-UP SEARCH DAN DROPDOWN KERANJANG */
+.search-popup, #keranjang-dropdown {
+    /* Gunakan ID untuk keranjang agar spesifik */
+    position: absolute; 
+    top: var(--navbar-height);
+    right: 20px;
+    background-color: var(--background-white);
+    box-shadow: 0 4px 10px var(--shadow-medium); 
+    border-radius: 8px;
+    z-index: 1040;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+}
+
+.search-popup {
+    width: 350px;
+}
+
+#keranjang-dropdown {
+    width: 320px;
+    right: 40px; 
+}
+
+/* Class yang digunakan JavaScript untuk menampilkan/menyembunyikan */
+.search-popup.active, 
+#keranjang-dropdown.active {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+/* --- Styling Tambahan untuk Konten Dinamis Keranjang --- */
+#cart-item-list {
+    max-height: 300px; 
+    overflow-y: auto;
+    padding-right: 5px; 
+    margin-bottom: 10px;
+}
+
+.cart-item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px dashed #cccccc;
+    font-size: 0.9em;
+}
+
+.cart-item-row:last-child {
+    border-bottom: none;
+}
+
+.btn-remove-item {
+    font-size: 1.2rem;
+    color: #dc3545; 
+    background: none;
+    border: none;
+    cursor: pointer;
+    margin-left: 10px;
+    transition: color 0.2s;
+    padding: 0;
+    line-height: 1;
+}
+.btn-remove-item:hover {
+    color: #c82333;
+}
+
+#cart-summary {
+    padding-top: 10px;
+    border-top: 1px solid #ddd;
+}
+#cart-summary span {
+    font-size: 1.1em;
+}
+/* --- Akhir Styling Keranjang Dinamis --- */
+
+/* ... (Lanjutkan sisa kode CSS Anda di sini) ... */
+#hero h1, #hero p {
+    color: white !important;
+}
+
+.hero-btn { background-color: var(--green-light); border: 2px solid var(--green-light); color: white; }
+.hero-btn:hover { 
+    background-color: var(--green-dark); 
+    border-color: var(--green-dark); 
+    color: white; 
+}
+
+#highlight { background-color: var(--background-white) !important; }
+#produk { background-color: var(--background-light) !important; }
+#about { background-color: var(--background-white) !important; }
+#contact { 
+    background-image: none !important; 
+    background-color: var(--background-light) !important; 
+    color: var(--text-dark); 
+}
+
+.contact-box { 
+    background-color: var(--background-white) !important; 
+    text-align: center; 
+    padding: 50px !important; 
+    box-shadow: 0 4px 10px var(--shadow-subtle);
+}
+.contact-link {
+    color: var(--text-dark); 
+    text-decoration: none;
+    transition: color 0.3s;
+}
+.whatsapp-link:hover { color: var(--whatsapp-color) !important; }
+.instagram-link:hover { color: var(--instagram-color) !important; }
+
+.product-carousel-container { width: 100%; padding: 0 60px; }
+.product-scroll-wrapper {
+    width: 100%;
+    overflow-x: scroll; 
+    overflow-y: hidden;
+    scroll-behavior: smooth; 
+    padding: 0; 
+    overscroll-behavior-x: contain; 
+    scrollbar-width: none; 
+    -ms-overflow-style: none;}
+    
+.product-scroll-wrapper::-webkit-scrollbar { display: none; }
+.product-scroll-content { display: flex; flex-wrap: nowrap; gap: 20px; padding: 0 40px; }
+
+
+/* --- PERUBAHAN DI SINI UNTUK HOVER PRODUK --- */
+.product-card {
+    flex: 0 0 280px; 
+    max-width: 280px; 
+    background-color: var(--background-white);
+    border-radius: 12px; 
+    box-shadow: 0 4px 10px var(--shadow-subtle); 
+    overflow: hidden; 
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.4s ease, box-shadow 0.4s ease; /* Transisi 0.4s untuk zoom */
+}
+.product-card:hover { 
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); 
+    transform: translateY(-8px); 
+}
+
+.product-card .product-image {
+    width: 100%;
+    aspect-ratio: 1 / 1; 
+    height: auto; 
+    object-fit: contain; 
+    background-color: var(--background-white); 
+    margin-bottom: 0; 
+    padding: 10px; 
+    transition: transform 0.4s ease; /* Transisi untuk zoom gambar */
+}
+
+.product-card:hover .product-image {
+    transform: scale(1.05); /* Efek Zoom */
+}
+/* --- AKHIR PERUBAHAN HOVER PRODUK --- */
+
+
+.product-card .card-body {
+    padding: 15px; 
+    display: flex;
+    flex-direction: column;
+    text-align: center;
+    min-height: 160px; 
+}
+.product-card .btn-group-product { margin-top: auto; padding-top: 10px; }
+.product-card .btn-buy { 
+    background-color: var(--green-light) !important; 
+    border-color: var(--green-light) !important; 
+    color: white !important;
+    transition: all 0.3s ease;
+    font-size: 0.9rem;
+    font-weight: 600; 
+}
+.product-card .btn-buy:hover {
+    background-color: #3e8e41 !important; 
+    border-color: #3e8e41 !important;
+    transform: scale(1.02); 
+    box-shadow: 0 2px 6px var(--shadow-subtle);
+}
+.product-card .btn-cart { 
+    border-color: var(--green-dark) !important; 
+    color: var(--green-dark) !important; 
+    background-color: transparent;
+    transition: all 0.3s ease;
+    font-size: 0.9rem; 
+    font-weight: 600; 
+}
+.product-card .btn-cart:hover {
+    background-color: var(--green-dark) !important; 
+    color: white !important; 
+    border-color: var(--green-dark) !important;
+    transform: translateY(-2px); 
+    box-shadow: 0 2px 4px var(--shadow-subtle); 
+}
+.mountgear-carousel-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(47, 79, 79, 0.7);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 45px;
+    height: 45px;
+    z-index: 10;
+    cursor: pointer;
+    transition: background 0.3s;
+}
+.mountgear-carousel-btn:hover { background: var(--green-light); }
+.prev-btn { left: 10px; }
+.next-btn { right: 10px; }
+
+.header-auth-mount { background-color: var(--green-dark); color: white; border-bottom: none; }
+.btn-close-white { filter: invert(1) grayscale(100%) brightness(200%); }
+.btn-primary-mount { background-color: var(--green-light); border-color: var(--green-light); color: white; font-weight: 600; transition: all 0.3s; }
+.btn-primary-mount:hover { background-color: #3e8e41; border-color: #3e8e41; }
+.link-success-mount { color: var(--green-light) !important; text-decoration: none; transition: color 0.2s; }
+.link-success-mount:hover { color: var(--green-dark) !important; text-decoration: underline; }
+.btn-logout-mount { background-color: #dc3545; border-color: #dc3545; transition: all 0.3s; }
+.btn-logout-mount:hover { background-color: #c82333; border-color: #bd2130; }
+.text-success-message { color: var(--green-light); }
+.text-error-message { color: #dc3545; }
+
+@media (max-width: 992px) {
+    .full-screen-section {
+        min-height: auto; 
+        padding-top: calc(var(--navbar-height) + 10px);
+    }
+    .product-carousel-container { padding: 0 10px; }
+    .product-scroll-content { padding: 0 10px; }
+    .mountgear-carousel-btn { display: none; } 
+    .search-popup, .cart-dropdown {
+        right: 10px; /* Pindah pop-up agar pas di mobile */
+    }
+}
+
+/* static/style.css - Bagian Fungsionalitas Search & Keranjang */
+
+/* POP-UP SEARCH DAN DROPDOWN KERANJANG */
+.search-popup, #keranjang-dropdown {
+    /* Ganti 'absolute' menjadi 'fixed' agar elemen tidak ikut tergulir (scrolled) */
+    position: fixed; 
+    top: var(--navbar-height); /* Tetap di bawah navbar */
+    right: 20px;
+    background-color: var(--background-white);
+    box-shadow: 0 4px 10px var(--shadow-medium); 
+    border-radius: 8px;
+    z-index: 1040;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-10px);
+    transition: opacity 0.3s ease, transform 0.3s ease, visibility 0.3s ease;
+}
+
+.search-popup {
+    width: 350px;
+}
+
+
+
+.product-card {
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.product-card:hover {
+    transform: translateY(-10px);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.2) !important;
+}
+
+/* Memberikan ruang agar konten tidak tertutup navbar */
+body {
+    padding-top: 80px; /* Sesuaikan dengan tinggi navbar kamu */
+}
+
+/* Memastikan gambar produk proporsional dan tidak terpotong */
+#detail-image {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    max-height: 500px; /* Agar gambar tidak terlalu raksasa di layar besar */
+}
+
+
+#keranjang-dropdown {
+    width: 320px;
+    right: 40px; 
+}
+
+/* Container kotak kecil agar bisa di-scroll horizontal */
+#product-thumbnails {
+    display: flex;
+    overflow-x: auto; /* Memungkinkan geser manual */
+    gap: 10px;
+    padding: 10px 0;
+    scrollbar-width: thin; /* Untuk Firefox agar scrollbar tipis */
+}
+
+/* Hilangkan scrollbar di Chrome/Safari agar terlihat bersih */
+#product-thumbnails::-webkit-scrollbar {
+    height: 4px;
+}
+#product-thumbnails::-webkit-scrollbar-thumb {
+    background: #ccc;
+    border-radius: 10px;
+}
+
+/* Efek visual saat kotak kecil aktif */
+.thumb-item.active {
+    border: 3px solid #2d4739 !important; /* Warna hijau brand kamu */
+    opacity: 1;
+}
+.thumb-item {
+    opacity: 0.6;
+    transition: all 0.3s ease;
+}
+
+/* Styling Utama Halaman Auth (Login & Register) */
+body {
+    background-color: #f4f7f6; /* Warna background lembut agar kartu menonjol */
+    min-height: 100vh;
+}
+
+.auth-container {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 90vh;
+    padding: 20px;
+}
+
+.auth-card {
+    background: white;
+    width: 100%;
+    max-width: 450px; /* Membatasi lebar agar rapi di PC */
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1); /* Bayangan halus */
+    transition: transform 0.3s ease;
+}
+
+/* Header Kartu */
+.header-auth-mount {
+    background-color: #2d4746; /* Warna hijau gelap khas MountGear */
+    padding: 25px;
+    text-align: center;
+}
+
+.auth-logo-icon {
+    font-size: 2rem;
+    margin-right: 12px;
+}
+
+/* Form Content */
+.form-content {
+    padding: 30px;
+}
+
+.form-label {
+    font-weight: 600;
+    color: #444;
+}
+
+.form-control {
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #ddd;
+}
+
+.form-control:focus {
+    border-color: #2d4746;
+    box-shadow: 0 0 0 0.25 margin rgba(45, 71, 70, 0.25);
+}
+
+/* Tombol */
+.btn-primary-mount {
+    background-color: #4caf50; /* Hijau Segar */
+    border: none;
+    padding: 12px;
+    font-weight: bold;
+    border-radius: 8px;
+    transition: background 0.3s;
+}
+
+.btn-primary-mount:hover {
+    background-color: #43a047;
+}
+
+.link-success-mount {
+    color: #4caf50;
+    text-decoration: none;
+}
+
+.link-success-mount:hover {
+    text-decoration: underline;
+}
